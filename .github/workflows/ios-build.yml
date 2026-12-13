@@ -1,0 +1,38 @@
+name: Build Cry of Fear iOS
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Init nanogl submodule
+        run: git submodule update --init --checkout 3rdparty/nanogl
+
+      - name: Clone and build SDL2 for iOS
+        run: |
+          git clone --depth 1 https://github.com/libsdl-org/SDL.git -b SDL2
+          xcodebuild -project SDL/Xcode/SDL/SDL.xcodeproj -scheme Framework-iOS -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=$PWD/sdl2-build
+
+      - name: Configure and build Xash3D-COF
+        run: |
+          ./waf configure --ios --enable-bundled-deps --sdl2=$PWD/sdl2-build/SDL2.framework
+          ./waf build
+
+      - name: Package unsigned IPA
+        run: |
+          cp -R sdl2-build/SDL2.framework build/
+          chmod +x scripts/ios/createipa.sh
+          ./scripts/ios/createipa.sh
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xash3d-cof-ios
+          path: "**/*.ipa"
