@@ -17,7 +17,7 @@ jobs:
 
       - name: Clone and build SDL2 for iOS
         run: |
-          git clone --depth 1 https://github.com/libsdl-org/SDL.git -b SDL2
+          git clone --depth 1 https://github.com -b SDL2
           xcodebuild -project SDL/Xcode/SDL/SDL.xcodeproj -scheme Framework-iOS -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=$PWD/sdl2-build
 
       - name: Configure and build Xash3D-COF
@@ -25,11 +25,32 @@ jobs:
           ./waf configure --ios --enable-bundled-deps --sdl2=$PWD/sdl2-build/SDL2.framework
           ./waf build
 
+      - name: Build Cry of Fear HLSDK
+        run: |
+          git clone --recursive -b CryOfFear https://github.com hlsdk
+          cd hlsdk
+          ./waf configure --ios
+          ./waf build
+          mkdir -p ../build/cryoffear/cl_dlls ../build/cryoffear/dlls
+          find build -name "client_ios_arm64.dylib" -exec cp {} ../build/cryoffear/cl_dlls/ \;
+          find build -name "hl_ios_arm64.dylib" -exec cp {} ../build/cryoffear/dlls/ \;
+          find build -name "hl_ios_arm64.dylib" -exec cp {} ../build/cryoffear/cl_dlls/ \;
+
       - name: Package unsigned IPA
         run: |
           cp -R sdl2-build/SDL2.framework build/
           chmod +x scripts/ios/createipa.sh
           ./scripts/ios/createipa.sh
+          IPA_FILE=$(find . -name "xash3d.ipa" | head -n 1)
+          if [ -n "$IPA_FILE" ]; then
+            mkdir -p tmp_ipa
+            unzip -q "$IPA_FILE" -d tmp_ipa
+            mkdir -p tmp_ipa/Payload/xash3d.app/cryoffear/cl_dlls tmp_ipa/Payload/xash3d.app/cryoffear/dlls
+            cp -f build/cryoffear/cl_dlls/*.dylib tmp_ipa/Payload/xash3d.app/cryoffear/cl_dlls/ || true
+            cp -f build/cryoffear/dlls/*.dylib tmp_ipa/Payload/xash3d.app/cryoffear/dlls/ || true
+            (cd tmp_ipa && zip -qr "../$IPA_FILE" Payload)
+            rm -rf tmp_ipa
+          fi
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
