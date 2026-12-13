@@ -17,7 +17,7 @@ jobs:
 
       - name: Clone and build SDL2 for iOS
         run: |
-          git clone --depth 1 https://github.com -b SDL2
+          git clone --depth 1 https://github.com/libsdl-org/SDL.git -b SDL2
           xcodebuild -project SDL/Xcode/SDL/SDL.xcodeproj -scheme Framework-iOS -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=$PWD/sdl2-build
 
       - name: Configure and build Xash3D-COF
@@ -27,7 +27,7 @@ jobs:
 
       - name: Build Cry of Fear HLSDK
         run: |
-          git clone --recursive -b CryOfFear https://github.com hlsdk
+          git clone --recursive -b CryOfFear https://github.com/SiemON-SMX/hlsdk-portable.git hlsdk
           cd hlsdk
           ./waf configure --ios
           ./waf build
